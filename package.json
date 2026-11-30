@@ -1,0 +1,17 @@
+{
+  "name": "signflow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SignFlow - workflow-based electronic signature system for university student requests (Graduation Project, ASU)",
+  "scripts": {
+    "setup": "npm install && npm install --prefix server && npm install --prefix client && node scripts/setup.js",
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "db:reset": "npm run db:reset --prefix server",
+    "test": "npm test --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "9.1.0"
+  }
+}

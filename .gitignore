@@ -1,0 +1,11 @@
+node_modules/
+server/.env
+server/storage/
+server/storage-test/
+server/tests/sample-signed-document.pdf
+# client/dist is committed so the app runs without building
+
+*.log
+.DS_Store
+setup-log.txt
+*.docx

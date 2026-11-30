@@ -1,0 +1,425 @@
+[
+  {
+    "id": "TC-01",
+    "fr": "FR-01",
+    "description": "Log in with a wrong password",
+    "input": "ali.hassan@std.asu.edu.jo / wrong password",
+    "expected": "Login refused with \"invalid credentials\" (HTTP 401)",
+    "actual": "HTTP 401: Wrong e-mail or password",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-02",
+    "fr": "FR-01, FR-02",
+    "description": "Log in with a correct password",
+    "input": "ali.hassan@std.asu.edu.jo / Password123!",
+    "expected": "Password accepted, 6-digit one-time code sent",
+    "actual": "HTTP 200, code sent",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-03",
+    "fr": "FR-02",
+    "description": "Enter a wrong one-time code",
+    "input": "Code 000000 (or 111111)",
+    "expected": "Code refused, user not logged in",
+    "actual": "HTTP 400: Wrong verification code",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-04",
+    "fr": "FR-02",
+    "description": "Enter the correct one-time code",
+    "input": "Code received in TC-02",
+    "expected": "Session token issued, user logged in",
+    "actual": "HTTP 200, token issued for Ali Hassan",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-05",
+    "fr": "FR-01",
+    "description": "Five wrong passwords lock the account",
+    "input": "5 wrong passwords, then the correct one",
+    "expected": "Account locked for 15 minutes",
+    "actual": "HTTP 423: Too many failed attempts. The account is locked for 15 minutes.",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-06",
+    "fr": "FR-03",
+    "description": "Request a password reset link",
+    "input": "mariam.yousef@std.asu.edu.jo",
+    "expected": "Reset link created (valid 30 minutes)",
+    "actual": "HTTP 200, link created",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-07",
+    "fr": "FR-04",
+    "description": "Student opens an administrator page",
+    "input": "Student token on /api/admin/users",
+    "expected": "Access denied (HTTP 403)",
+    "actual": "HTTP 403: Administrator access required",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-08",
+    "fr": "FR-04",
+    "description": "Call the API without logging in",
+    "input": "No token on /api/requests",
+    "expected": "Access denied (HTTP 401)",
+    "actual": "HTTP 401",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-09",
+    "fr": "FR-05",
+    "description": "Open the form catalogue",
+    "input": "Student opens \"New request\"",
+    "expected": "Five forms with their approval chains are listed",
+    "actual": "5 forms listed: CREDIT_OVERLOAD, EXAM_POSTPONEMENT, LATE_ADD_DROP, OFFICIAL_LETTER, SICK_LEAVE",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-10",
+    "fr": "FR-06",
+    "description": "Student data is pre-filled",
+    "input": "Open the profile of the logged-in student",
+    "expected": "Student number, major and advisor are known",
+    "actual": "202110001, Computer Science, advisor Ahmad Khalil",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-11",
+    "fr": "FR-07",
+    "description": "Submit a form with missing required fields",
+    "input": "Credit overload with only \"semester\"",
+    "expected": "Submission refused; missing fields are listed",
+    "actual": "HTTP 400, 5 fields marked",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-12",
+    "fr": "FR-07",
+    "description": "Enter text in a number field",
+    "input": "requestedHours = \"abc\"",
+    "expected": "Field marked \"Must be a number\"",
+    "actual": "HTTP 400: Must be a number",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-13",
+    "fr": "FR-09",
+    "description": "Save a request as a draft",
+    "input": "Credit overload, \"Save as draft\"",
+    "expected": "Request saved with status DRAFT, not routed",
+    "actual": "HTTP 201, status DRAFT",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-14",
+    "fr": "FR-08",
+    "description": "Attach a file of a type that is not allowed",
+    "input": "Sick leave with a .exe attachment",
+    "expected": "File refused",
+    "actual": "HTTP 400: Only PDF, JPG and PNG files are allowed",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-15",
+    "fr": "FR-08, FR-21, FR-22",
+    "description": "Submit a valid sick leave with a medical report",
+    "input": "All fields + medical-report.pdf; instructor = Dr. Ahmad",
+    "expected": "Status IN_PROGRESS, waiting for the course instructor chosen in the form",
+    "actual": "IN_PROGRESS, 1 attachment, waiting for Ahmad Khalil",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-16",
+    "fr": "FR-21, FR-22",
+    "description": "Submit a credit overload request",
+    "input": "Valid credit overload data",
+    "expected": "Routed to the student's academic advisor (Dr. Ahmad)",
+    "actual": "IN_PROGRESS, reference SF-2026-00003-70F5, waiting for Ahmad Khalil",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-17",
+    "fr": "FR-10",
+    "description": "Track my requests",
+    "input": "Student opens \"My requests\"",
+    "expected": "All requests with reference, form and status are listed",
+    "actual": "3 requests listed",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-18",
+    "fr": "FR-12",
+    "description": "Cancel a request with no approvals yet",
+    "input": "Cancel the sick leave from TC-15",
+    "expected": "Status CANCELLED, removed from the inbox",
+    "actual": "CANCELLED, not in the inbox",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-19",
+    "fr": "FR-14",
+    "description": "Approver opens the inbox",
+    "input": "Dr. Ahmad (advisor) and Dr. Omar (head)",
+    "expected": "Request appears only for the current approver",
+    "actual": "In Dr. Ahmad's inbox, not in Dr. Omar's",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-20",
+    "fr": "FR-15",
+    "description": "Approver opens the request details",
+    "input": "Dr. Ahmad opens the credit overload",
+    "expected": "Form data, student profile and history are shown",
+    "actual": "HTTP 200, 6 fields, canAct = true",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-21",
+    "fr": "FR-04, FR-15",
+    "description": "Another student opens the request",
+    "input": "Mariam opens Ali's request",
+    "expected": "Access denied",
+    "actual": "HTTP 403",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-22",
+    "fr": "FR-18",
+    "description": "Return for correction without a comment",
+    "input": "Empty comment",
+    "expected": "Action refused, comment is mandatory",
+    "actual": "HTTP 400",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-23",
+    "fr": "FR-18",
+    "description": "Return for correction with a comment",
+    "input": "\"Please list the course names\"",
+    "expected": "Status RETURNED, student notified",
+    "actual": "RETURNED, notification \"Request returned for correction\"",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-24",
+    "fr": "FR-11",
+    "description": "Correct and resubmit a returned request",
+    "input": "Course names added, \"Resubmit\"",
+    "expected": "Status IN_PROGRESS, back with the advisor",
+    "actual": "IN_PROGRESS, waiting for Ahmad Khalil",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-25",
+    "fr": "FR-19",
+    "description": "Approver saves a drawn signature",
+    "input": "Signature pad drawing + one-time code",
+    "expected": "Signature stored and set as active",
+    "actual": "HTTP 200, active signature saved",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-26",
+    "fr": "FR-16",
+    "description": "Approve with a wrong signing code",
+    "input": "Code \"123\"",
+    "expected": "Approval refused, nothing signed",
+    "actual": "HTTP 400, 0 approvals recorded",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-27",
+    "fr": "FR-04, FR-16",
+    "description": "Wrong approver tries to sign",
+    "input": "Dr. Omar asks for a signing code first",
+    "expected": "Refused: not waiting for his decision",
+    "actual": "HTTP 403: You cannot view this request",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-28",
+    "fr": "FR-16, FR-23",
+    "description": "Advisor approves with the correct code",
+    "input": "Correct one-time code",
+    "expected": "Step approved, request moves to the head of department",
+    "actual": "HTTP 200, now waiting for Omar Nasser",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-29",
+    "fr": "FR-12",
+    "description": "Cancel after an approval",
+    "input": "Student cancels the credit overload",
+    "expected": "Refused: an approver has already signed",
+    "actual": "HTTP 409: This request can no longer be cancelled because an approver has already approved it.",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-30",
+    "fr": "FR-23, FR-26, FR-27, FR-28",
+    "description": "Last approver signs",
+    "input": "Head of department, then the Dean of Admission and Registration approve",
+    "expected": "Status APPROVED; signed PDF with QR code created",
+    "actual": "APPROVED, verification code _DcwpUvs…",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-31",
+    "fr": "FR-13, FR-28",
+    "description": "Download the signed PDF",
+    "input": "Student clicks \"Download signed PDF\"",
+    "expected": "A PDF that contains a digital signature (/ByteRange)",
+    "actual": "HTTP 200, 196 KB, signed",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-32",
+    "fr": "FR-17, FR-24",
+    "description": "Reject a request with a reason",
+    "input": "Registrar rejects an official letter request",
+    "expected": "Status REJECTED, workflow stops, student notified",
+    "actual": "REJECTED, notification \"Request rejected\"",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-33",
+    "fr": "FR-20",
+    "description": "Delegate approvals for a period",
+    "input": "Registrar delegates to Dr. Lina for today",
+    "expected": "The registrar's requests appear in Dr. Lina's inbox",
+    "actual": "Request visible to the delegate",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-34",
+    "fr": "FR-25",
+    "description": "Overdue step sends a reminder",
+    "input": "Official letter waiting more than 24 hours",
+    "expected": "Registrar and admin receive a reminder",
+    "actual": "1 reminder(s) sent",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-35",
+    "fr": "FR-29",
+    "description": "Scan the QR code of a genuine document",
+    "input": "Verification code from TC-30",
+    "expected": "Page says \"valid\" and lists the three signers",
+    "actual": "valid = true, 3 signers",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-36",
+    "fr": "FR-29",
+    "description": "Upload the original PDF for checking",
+    "input": "PDF downloaded in TC-31",
+    "expected": "\"Match\": the file is unchanged",
+    "actual": "match = true",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-37",
+    "fr": "FR-29",
+    "description": "Upload a PDF changed by one byte",
+    "input": "Same PDF with one byte modified",
+    "expected": "\"Modified\": the file was changed",
+    "actual": "match = false",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-38",
+    "fr": "FR-29",
+    "description": "Scan a forged / unknown code",
+    "input": "Code \"FAKE-123\"",
+    "expected": "\"Document not found\"",
+    "actual": "HTTP 404: undefined",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-39",
+    "fr": "FR-30, FR-31",
+    "description": "Admin creates a student with an advisor",
+    "input": "New student account, advisor Dr. Lina",
+    "expected": "Account created with role and advisor",
+    "actual": "HTTP 201",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-40",
+    "fr": "FR-30",
+    "description": "Import users from a CSV file",
+    "input": "CSV with 1 valid row and 1 invalid row",
+    "expected": "1 user created, 1 error reported",
+    "actual": "1 created, 1 error",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-41",
+    "fr": "FR-33",
+    "description": "Build a new two-step workflow",
+    "input": "Advisor → Dean (role)",
+    "expected": "Workflow saved with 2 ordered steps",
+    "actual": "HTTP 201, 2 steps",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-42",
+    "fr": "FR-33",
+    "description": "Save a workflow with no steps",
+    "input": "Empty step list",
+    "expected": "Refused by validation",
+    "actual": "HTTP 400",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-43",
+    "fr": "FR-32",
+    "description": "Create a new form linked to the workflow",
+    "input": "Field Training Request, 1 field",
+    "expected": "Form visible in the student catalogue",
+    "actual": "6 forms in the catalogue",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-44",
+    "fr": "FR-36",
+    "description": "Open the reports page",
+    "input": "Admin opens Reports",
+    "expected": "Totals by status and by form are shown",
+    "actual": "4 requests, 3 forms in the report",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-45",
+    "fr": "FR-35",
+    "description": "Check the audit trail",
+    "input": "Admin opens Audit trail → integrity check",
+    "expected": "Hash chain valid; every action logged",
+    "actual": "valid = true, 45 entries",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-46",
+    "fr": "FR-35",
+    "description": "Try to edit an audit log entry in the database",
+    "input": "UPDATE audit_logs SET action = 'HACKED'",
+    "expected": "Database refuses the change",
+    "actual": "et \"action\" = $1 where \"id\" = $2 - audit_logs is append-only",
+    "result": "Pass"
+  },
+  {
+    "id": "TC-47",
+    "fr": "FR-34",
+    "description": "In-app notifications",
+    "input": "Student opens the bell menu",
+    "expected": "Messages for submitted, returned and approved requests",
+    "actual": "2 notifications, 2 unread",
+    "result": "Pass"
+  }
+]
