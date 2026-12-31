@@ -140,7 +140,7 @@
     "description": "Submit a credit overload request",
     "input": "Valid data, 3 extra hours, two courses from the list",
     "expected": "Routed to the student's academic advisor (Dr. Ahmad)",
-    "actual": "IN_PROGRESS, reference SF-2026-00003-B4FA, waiting for Ahmad Khalil",
+    "actual": "IN_PROGRESS, reference SF-2026-00003-DFCA, waiting for Ahmad Khalil",
     "result": "Pass"
   },
   {
@@ -181,7 +181,7 @@
   },
   {
     "id": "TC-21",
-    "fr": "FR-05",
+    "fr": "FR-37",
     "description": "Course list is sorted A to Z",
     "input": "Open the course picker",
     "expected": "All courses listed alphabetically by name",
@@ -311,7 +311,7 @@
     "description": "Last approver signs",
     "input": "Head of department, then the Dean of Admission and Registration approve",
     "expected": "Status APPROVED; signed PDF with QR code created",
-    "actual": "APPROVED, verification code bs1R45yM…",
+    "actual": "APPROVED, verification code pO44gfL0…",
     "result": "Pass"
   },
   {

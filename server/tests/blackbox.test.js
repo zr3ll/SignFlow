@@ -166,7 +166,7 @@ test('student portal', async () => {
     const r = await overloadWith(3, ['CS999 Fake Course']);
     return [r.status === 400 && r.body.details?.courses === 'Choose courses from the list', `HTTP ${r.status}: ${r.body.details?.courses}`];
   });
-  await tc('TC-21', 'FR-05', 'Course list is sorted A to Z', 'Open the course picker', 'All courses listed alphabetically by name', async () => {
+  await tc('TC-21', 'FR-37', 'Course list is sorted A to Z', 'Open the course picker', 'All courses listed alphabetically by name', async () => {
     const list = (await request(app).get('/api/forms/courses').set(auth(T.ali))).body.map((c) => c.name);
     const sorted = [...list].sort((a, b) => a.localeCompare(b));
     return [list.length > 0 && JSON.stringify(list) === JSON.stringify(sorted), `${list.length} courses, first "${list[0]}", last "${list[list.length - 1]}"`];
