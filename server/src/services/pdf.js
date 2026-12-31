@@ -63,6 +63,7 @@ async function displayValues(fields, data) {
   const out = [];
   for (const f of fields) {
     let v = data[f.key];
+    if (Array.isArray(v)) v = v.join(', ');
     if (v === undefined || v === null || v === '') v = '—';
     else if (f.field_type === 'select') {
       const opt = (f.options || []).find((o) => String(o.value) === String(v));
@@ -77,7 +78,7 @@ async function displayValues(fields, data) {
 }
 
 function fillTemplate(tpl, data) {
-  return esc(tpl).replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, k) => esc(data[k] ?? '')).replace(/\n/g, '<br/>');
+  return esc(tpl).replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, k) => esc(Array.isArray(data[k]) ? data[k].join(', ') : (data[k] ?? ''))).replace(/\n/g, '<br/>');
 }
 
 async function buildHtml(requestId, verifyCode, baseUrl) {

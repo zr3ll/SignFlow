@@ -10,7 +10,9 @@ import OtpInput from '../components/OtpInput';
 const DEMO = [
   ['Student', 'ali.hassan@std.asu.edu.jo'],
   ['Advisor', 'ahmad.khalil@asu.edu.jo'],
+  ['Instructor', 'lina.haddad@asu.edu.jo'],
   ['Dept. head', 'omar.nasser@asu.edu.jo'],
+  ['Dean of Faculty', 'khaled.saleh@asu.edu.jo'],
   ['Dean of Admission', 'rania.odeh@asu.edu.jo'],
   ['Registrar', 'registrar@asu.edu.jo'],
   ['Admin', 'admin@asu.edu.jo'],

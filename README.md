@@ -59,16 +59,14 @@ Then open **http://localhost:5173** in your browser. Stop it with `Ctrl + C`.
 
 Every account uses the password **`Password123!`**. On the login page you can also click a demo account to fill it in.
 
+There is one student and one account for every other role:
+
 | Who | E-mail | Role in the workflows |
 |---|---|---|
-| Student | `ali.hassan@std.asu.edu.jo` | Computer Science, advisor Dr. Ahmad |
-| Student | `mariam.yousef@std.asu.edu.jo` | Software Engineering, advisor Dr. Lina |
-| Student | `hamza.qasem@std.asu.edu.jo` | Cybersecurity, advisor Dr. Nour |
-| Advisor / instructor | `ahmad.khalil@asu.edu.jo` | Dr. Ahmad Khalil |
-| Advisor / instructor | `lina.haddad@asu.edu.jo` | Dr. Lina Haddad |
-| Head of CS | `omar.nasser@asu.edu.jo` | Dr. Omar Nasser |
-| Head of SE | `sara.mansour@asu.edu.jo` | Dr. Sara Mansour |
-| Head of Cybersecurity + advisor | `nour.abbadi@asu.edu.jo` | Dr. Nour Abbadi |
+| Student | `ali.hassan@std.asu.edu.jo` | Computer Science, GPA 3.45, advisor Dr. Ahmad |
+| Academic advisor | `ahmad.khalil@asu.edu.jo` | Dr. Ahmad Khalil |
+| Course instructor | `lina.haddad@asu.edu.jo` | Dr. Lina Haddad |
+| Head of department | `omar.nasser@asu.edu.jo` | Dr. Omar Nasser (Computer Science) |
 | Dean of the Faculty | `khaled.saleh@asu.edu.jo` | Prof. Khaled Saleh |
 | Dean of Admission & Registration | `rania.odeh@asu.edu.jo` | Prof. Rania Odeh |
 | Registrar | `registrar@asu.edu.jo` | Mr. Yousef Hamdan |
@@ -79,7 +77,7 @@ Every account uses the password **`Password123!`**. On the login page you can al
 
 ### A 3-minute demo
 
-1. Log in as **Ali** (student) → **New request → Credit Overload Request** → fill it in → **Submit request**.
+1. Log in as **Ali** (student) → **New request → Credit Overload Request**. The GPA is filled in from Ali's record; pick the courses from the A–Z list (or search), enter 1 to 6 extra hours → **Submit request**.
 2. Log in as **Dr. Ahmad** → **Inbox** → open the request → **Approve & sign** → **Send code** → type the code.
    (Try **Return for correction** once to see the student fix and resubmit it.)
 3. Approve as **Dr. Omar** (head of department), then as **Prof. Rania** (Dean of Admission and Registration).
@@ -96,7 +94,7 @@ To start again from clean demo data: `npm run db:reset`.
 | Report requirement | Where in SignFlow |
 |---|---|
 | FR-01–04 Login, OTP, password reset, role-based access | `server/src/routes/auth.js`, `middleware/auth.js` |
-| FR-05–13 Form catalogue, pre-filled forms, validation, attachments, drafts, tracking, resubmit, cancel, download | Student portal: `client/src/pages/FormCatalog.jsx`, `RequestForm.jsx`, `RequestDetail.jsx` |
+| FR-05–13 Form catalogue, pre-filled forms (GPA from the record), course list, validation, attachments, drafts, tracking, resubmit, cancel, download | Student portal: `client/src/pages/FormCatalog.jsx`, `RequestForm.jsx`, `RequestDetail.jsx` |
 | FR-14–20 Inbox, review, approve & sign with OTP, reject, return, signature pad, delegation | Faculty portal: `Inbox.jsx`, `RequestDetail.jsx`, `MySignature.jsx`, `Delegations.jsx` |
 | FR-21–25 Workflow routing engine (advisor, department head, role, fixed user, form-chosen faculty), overdue reminders | `server/src/services/workflow.js`, `services/reminders.js` |
 | FR-26–29 Final PDF, QR code, digital signature (PKCS#7), SHA-256 hash, public verification | `server/src/services/pdf.js`, `signer.js`, `routes/verify.js`, `client/src/pages/Verify.jsx` |

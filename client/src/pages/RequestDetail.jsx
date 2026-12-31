@@ -10,6 +10,7 @@ import OtpInput from '../components/OtpInput';
 import Icon from '../components/Icon';
 
 function displayValue(field, value, r, pick) {
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '—';
   if (value === undefined || value === null || value === '') return '—';
   if (field.field_type === 'select') {
     const o = (field.options || []).find((x) => String(x.value) === String(value));

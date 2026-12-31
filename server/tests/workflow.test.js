@@ -56,10 +56,12 @@ test('full credit overload workflow with return, approvals, PDF and QR verificat
   expect(bad.status).toBe(400);
   expect(Object.keys(bad.body.details)).toContain('requestedHours');
 
-  const formData = { semester: 'FIRST', currentGpa: 3.45, currentHours: 18, requestedHours: 21, courses: 'CS401, CS402, CS499', justification: 'Expected graduation this semester' };
+  // currentGpa is ignored: the server takes the GPA from the student's record (3.45)
+  const formData = { semester: 'FIRST', currentGpa: 4.0, currentHours: 18, requestedHours: 3, courses: ['CS401 Compiler Construction', 'CS331 Computer Networks'], justification: 'Expected graduation this semester' };
   const created = await request(app).post('/api/requests').set(auth(student)).field('formId', overload.id).field('submit', 'true').field('formData', JSON.stringify(formData)).expect(201);
   const id = created.body.id;
   expect(created.body.status).toBe('IN_PROGRESS');
+  expect((await db('requests').where({ id }).first()).form_data.currentGpa).toBe(3.45);
 
   // Advisor sees it, the department head does not yet
   const advisor = await login('ahmad.khalil@asu.edu.jo');
@@ -76,7 +78,7 @@ test('full credit overload workflow with return, approvals, PDF and QR verificat
 
   // Student corrects and resubmits -> back to the advisor
   await request(app).put(`/api/requests/${id}`).set(auth(student)).field('submit', 'true')
-    .field('formData', JSON.stringify({ ...formData, courses: 'CS401 Compilers, CS402 Networks, CS499 Graduation Project' })).expect(200);
+    .field('formData', JSON.stringify({ ...formData, courses: ['CS401 Compiler Construction', 'CS331 Computer Networks', 'CS492 Graduation Project 2'] })).expect(200);
   detail = await request(app).get(`/api/requests/${id}`).set(auth(student));
   expect(detail.body.status).toBe('IN_PROGRESS');
   expect(detail.body.currentApprover.full_name).toBe('Ahmad Khalil');
@@ -124,13 +126,13 @@ test('full credit overload workflow with return, approvals, PDF and QR verificat
 }, 120000);
 
 test('role steps, delegation and rejection', async () => {
-  const student = await login('mariam.yousef@std.asu.edu.jo');
+  const student = await login('ali.hassan@std.asu.edu.jo');
   const forms = (await request(app).get('/api/forms').set(auth(student))).body;
   const letter = forms.find((f) => f.code === 'OFFICIAL_LETTER');
   const r = await request(app).post('/api/requests').set(auth(student)).field('formId', letter.id).field('submit', 'true')
     .field('formData', JSON.stringify({ letterType: 'ENROLMENT', addressee: 'Ministry of Labour', language: 'EN' })).expect(201);
 
-  // Registrar delegates to Dr. Lina, who can then act on the registrar's role step
+  // Registrar delegates to Dr. Lina (instructor), who can then act on the registrar's role step
   const registrar = await login('registrar@asu.edu.jo');
   const lina = await login('lina.haddad@asu.edu.jo');
   expect((await request(app).get('/api/inbox').set(auth(lina))).body.map((x) => x.id)).not.toContain(r.body.id);
@@ -149,7 +151,7 @@ test('role steps, delegation and rejection', async () => {
 });
 
 test('students cannot reach admin pages, admin can view reports and audit chain', async () => {
-  const student = await login('hamza.qasem@std.asu.edu.jo');
+  const student = await login('ali.hassan@std.asu.edu.jo');
   await request(app).get('/api/admin/users').set(auth(student)).expect(403);
   const admin = await login('admin@asu.edu.jo');
   const rep = await request(app).get('/api/admin/reports').set(auth(admin)).expect(200);
@@ -172,7 +174,7 @@ test('admin builds a new workflow and form; CSV import', async () => {
     fields: [{ key: 'company', label: 'Company', labelAr: 'الشركة', fieldType: 'text', isRequired: true }],
   }).expect(201);
   expect(form.body.is_active).toBe(true);
-  const student = await login('hamza.qasem@std.asu.edu.jo');
+  const student = await login('ali.hassan@std.asu.edu.jo');
   expect((await request(app).get('/api/forms').set(auth(student))).body.map((f) => f.code)).toContain('TRAINING_REQUEST');
 
   const csv = 'full_name,email,user_type,department,student_no,major,academic_year,advisor_email,password\n'

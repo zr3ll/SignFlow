@@ -25,6 +25,11 @@ router.get('/faculty', asyncHandler(async (_req, res) => {
   res.json(await db('users').where({ user_type: 'FACULTY', status: 'ACTIVE' }).orderBy('full_name').select('id', 'full_name', 'title', 'department_id'));
 }));
 
+// Course list for the course picker, sorted A to Z by name.
+router.get('/courses', asyncHandler(async (_req, res) => {
+  res.json(await db('courses').where({ is_active: true }).orderBy('name').select('id', 'code', 'name', 'name_ar', 'credit_hours'));
+}));
+
 router.get('/:id', asyncHandler(async (req, res) => {
   const form = await db('form_templates').where({ id: req.params.id }).first();
   if (!form) throw new HttpError(404, 'Form not found');

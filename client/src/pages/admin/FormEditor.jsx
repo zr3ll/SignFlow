@@ -4,8 +4,8 @@ import api, { errorMessage } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 import { Alert, PageHeader, PageLoader, useToast } from '../../components/ui';
 
-const TYPES = ['text', 'textarea', 'number', 'date', 'select', 'faculty'];
-const newField = () => ({ key: '', label: '', labelAr: '', fieldType: 'text', isRequired: true, options: [] });
+const TYPES = ['text', 'textarea', 'number', 'date', 'select', 'faculty', 'course', 'courses', 'gpa'];
+const newField = () => ({ key: '', label: '', labelAr: '', fieldType: 'text', isRequired: true, options: [], min: '', max: '' });
 
 export default function FormEditor() {
   const { id } = useParams();
@@ -23,7 +23,8 @@ export default function FormEditor() {
     else api.get(`/admin/forms/${id}`).then(({ data }) => setF({
       code: data.code, title: data.title, titleAr: data.title_ar, description: data.description || '', descriptionAr: data.description_ar || '',
       htmlTemplate: data.html_template || '', needsAttachment: data.needs_attachment, workflowId: data.workflow_id || '', isActive: true,
-      fields: data.fields.map((x) => ({ key: x.key, label: x.label, labelAr: x.label_ar, fieldType: x.field_type, isRequired: x.is_required, options: x.options || [] })),
+      fields: data.fields.map((x) => ({ key: x.key, label: x.label, labelAr: x.label_ar, fieldType: x.field_type, isRequired: x.is_required,
+        options: Array.isArray(x.options) ? x.options : [], min: x.options?.min ?? '', max: x.options?.max ?? '' })),
     }));
   }, [id, isNew]);
   if (!f) return <PageLoader />;
@@ -33,7 +34,11 @@ export default function FormEditor() {
   const move = (i, d) => { const arr = [...f.fields]; const [x] = arr.splice(i, 1); arr.splice(i + d, 0, x); set('fields', arr); };
   const save = async () => {
     setError('');
-    const body = { ...f, workflowId: f.workflowId || null, fields: f.fields.map((x) => ({ ...x, options: x.fieldType === 'select' ? x.options.filter((o) => o.value) : null })) };
+    const body = { ...f, workflowId: f.workflowId || null, fields: f.fields.map(({ min, max, ...x }) => ({
+      ...x,
+      options: x.fieldType === 'select' ? x.options.filter((o) => o.value)
+        : x.fieldType === 'number' && (min !== '' || max !== '') ? { min: min === '' ? null : Number(min), max: max === '' ? null : Number(max) } : null,
+    })) };
     try {
       if (isNew) await api.post('/admin/forms', body); else await api.put(`/admin/forms/${id}`, body);
       toast(t('save')); navigate('/admin/forms');
@@ -89,6 +94,15 @@ export default function FormEditor() {
                 <button className="btn-secondary btn-sm" onClick={() => setField(i, 'options', [...x.options, { value: '', label: '', labelAr: '' }])}>{t('add')}</button>
               </div>
             )}
+            {x.fieldType === 'number' && (
+              <div className="mt-3 grid max-w-sm grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3">
+                <div><label className="label">Minimum</label><input type="number" className="input" value={x.min} onChange={(e) => setField(i, 'min', e.target.value)} /></div>
+                <div><label className="label">Maximum</label><input type="number" className="input" value={x.max} onChange={(e) => setField(i, 'max', e.target.value)} /></div>
+              </div>
+            )}
+            {x.fieldType === 'course' && <p className="help mt-2">The student picks one course from the course list (search or A to Z list).</p>}
+            {x.fieldType === 'courses' && <p className="help mt-2">The student picks one or more courses from the course list.</p>}
+            {x.fieldType === 'gpa' && <p className="help mt-2">Filled in automatically from the student&apos;s record. The student cannot change it.</p>}
             {x.fieldType === 'faculty' && <p className="help mt-2">The student picks a faculty member. A workflow step with the “Faculty member chosen in the form” rule and key “{x.key || '…'}” sends the request to that person.</p>}
           </div>
         ))}

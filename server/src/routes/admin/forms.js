@@ -12,8 +12,12 @@ const fieldSchema = z.object({
   key: z.string().min(1).regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, 'Keys use letters, numbers and _ only'),
   label: z.string().min(1),
   labelAr: z.string().min(1),
-  fieldType: z.enum(['text', 'textarea', 'number', 'date', 'select', 'faculty']),
-  options: z.array(z.object({ value: z.string(), label: z.string(), labelAr: z.string().optional() })).optional().nullable(),
+  fieldType: z.enum(['text', 'textarea', 'number', 'date', 'select', 'faculty', 'course', 'courses', 'gpa']),
+  // select: a list of options; number: an optional { min, max } range.
+  options: z.union([
+    z.array(z.object({ value: z.string(), label: z.string(), labelAr: z.string().optional() })),
+    z.object({ min: z.number().nullable().optional(), max: z.number().nullable().optional() }),
+  ]).optional().nullable(),
   isRequired: z.boolean().default(true),
 });
 const formSchema = z.object({
@@ -34,8 +38,15 @@ async function insertForm(trx, b, version) {
   for (const f of b.fields) {
     if (keys.has(f.key)) throw new HttpError(400, `Field key "${f.key}" is used twice`);
     keys.add(f.key);
-    if (f.fieldType === 'select' && !(f.options || []).length) throw new HttpError(400, `Field "${f.label}" needs options`);
+    if (f.fieldType === 'select' && !(Array.isArray(f.options) && f.options.length)) throw new HttpError(400, `Field "${f.label}" needs options`);
+    const r = f.fieldType === 'number' && f.options && !Array.isArray(f.options) ? f.options : null;
+    if (r && r.min != null && r.max != null && r.min > r.max) throw new HttpError(400, `Field "${f.label}": minimum is larger than maximum`);
   }
+  const optionsOf = (f) => {
+    if (f.fieldType === 'select') return JSON.stringify(f.options);
+    if (f.fieldType === 'number' && f.options && !Array.isArray(f.options) && (f.options.min != null || f.options.max != null)) return JSON.stringify(f.options);
+    return null;
+  };
   const [form] = await trx('form_templates').insert({
     code: b.code, title: b.title, title_ar: b.titleAr, description: b.description || null, description_ar: b.descriptionAr || null,
     html_template: b.htmlTemplate || null, needs_attachment: b.needsAttachment, workflow_id: b.workflowId || null,
@@ -43,7 +54,7 @@ async function insertForm(trx, b, version) {
   }).returning('*');
   await trx('form_fields').insert(b.fields.map((f, i) => ({
     form_id: form.id, key: f.key, label: f.label, label_ar: f.labelAr, field_type: f.fieldType,
-    options: f.fieldType === 'select' ? JSON.stringify(f.options) : null, is_required: f.isRequired, display_order: i + 1,
+    options: optionsOf(f), is_required: f.isRequired, display_order: i + 1,
   })));
   return form;
 }

@@ -114,7 +114,7 @@ export default function Users() {
       <Modal open={importOpen} onClose={() => setImportOpen(false)} title="Import users from CSV" footer={<button className="btn-secondary" onClick={() => setImportOpen(false)}>{t('close')}</button>}>
         <div className="space-y-3 text-sm">
           <p className="text-slate-600">Columns: <code className="rounded bg-slate-100 px-1 text-xs">full_name, email, user_type, department, title, roles, student_no, major, academic_year, advisor_email, password</code>. Separate several roles with “|”.</p>
-          <a className="text-brand-600 underline" href={`data:text/csv;charset=utf-8,${encodeURIComponent('full_name,email,user_type,department,title,roles,student_no,major,academic_year,advisor_email,password\nSara Ali,sara.ali@std.asu.edu.jo,STUDENT,Computer Science,,,202410001,Computer Science,1,ahmad.khalil@asu.edu.jo,\nFadi Issa,fadi.issa@asu.edu.jo,FACULTY,Software Engineering,Dr.,ADVISOR|INSTRUCTOR,,,,,\n')}`} download="users-template.csv">Download a template</a>
+          <a className="text-brand-600 underline" href={`data:text/csv;charset=utf-8,${encodeURIComponent('full_name,email,user_type,department,title,roles,student_no,major,academic_year,advisor_email,password\nSara Ali,sara.ali@std.asu.edu.jo,STUDENT,Computer Science,,,202410001,Computer Science,1,ahmad.khalil@asu.edu.jo,\nFadi Issa,fadi.issa@asu.edu.jo,FACULTY,Computer Science,Dr.,ADVISOR|INSTRUCTOR,,,,,\n')}`} download="users-template.csv">Download a template</a>
           <input type="file" accept=".csv,text/csv" className="block w-full text-sm" onChange={(e) => e.target.files[0] && doImport(e.target.files[0])} />
           {importResult?.error && <Alert tone="error">{importResult.error}</Alert>}
           {importResult?.created && (

@@ -18,6 +18,7 @@ export default function RequestForm({ edit }) {
   const [request, setRequest] = useState(null);
   const [values, setValues] = useState({});
   const [faculty, setFaculty] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [files, setFiles] = useState([]);
   const [removed, setRemoved] = useState([]);
   const [errors, setErrors] = useState({});
@@ -27,6 +28,7 @@ export default function RequestForm({ edit }) {
   useEffect(() => {
     (async () => {
       setFaculty((await api.get('/forms/faculty')).data);
+      setCourses((await api.get('/forms/courses')).data);
       if (edit) {
         const r = (await api.get(`/requests/${id}`)).data;
         setRequest(r);
@@ -37,7 +39,6 @@ export default function RequestForm({ edit }) {
         setForm(f);
         const pre = {};
         f.fields.forEach((fl) => {
-          if (fl.key === 'currentGpa' && user.profile?.gpa) pre.currentGpa = user.profile.gpa;
           if (fl.key === 'instructor' && user.profile?.advisor_id) pre.instructor = '';
         });
         setValues(pre);
@@ -95,7 +96,7 @@ export default function RequestForm({ edit }) {
           )}
           <div className="card card-pad space-y-4">
             {form.fields.map((f) => (
-              <FormFieldInput key={f.key} field={f} faculty={faculty} value={values[f.key]} error={errors[f.key]}
+              <FormFieldInput key={f.key} field={f} faculty={faculty} courses={courses} gpa={user.profile?.gpa} value={values[f.key]} error={errors[f.key]}
                 onChange={(v) => setValues((x) => ({ ...x, [f.key]: v }))} />
             ))}
           </div>

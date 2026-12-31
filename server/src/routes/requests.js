@@ -18,21 +18,52 @@ const router = express.Router();
 router.use(requireAuth);
 
 // ---------- helpers ----------
-async function validateFormData(formId, raw) {
+const courseLabel = (c) => `${c.code} ${c.name}`;
+
+/**
+ * Checks the submitted values against the form's fields.
+ * - "gpa" fields are never typed by the student: the GPA comes from the student's record.
+ * - "course" / "courses" must be courses from the course list.
+ * - "number" fields can have a minimum and maximum (options.min / options.max).
+ */
+async function validateFormData(formId, raw, studentId) {
   const fields = await db('form_fields').where({ form_id: formId }).orderBy('display_order');
   const data = {};
   const errors = {};
+  let courses = null;
+  const courseSet = async () => {
+    if (!courses) courses = new Set((await db('courses').where({ is_active: true })).map(courseLabel));
+    return courses;
+  };
   for (const f of fields) {
+    if (f.field_type === 'gpa') {
+      const profile = await db('student_profiles').where({ user_id: studentId }).first();
+      if (profile?.gpa == null) errors[f.key] = 'No GPA in your record. Please contact the registrar.';
+      else data[f.key] = Number(profile.gpa);
+      continue;
+    }
     let v = raw[f.key];
     if (typeof v === 'string') v = v.trim();
-    if (v === undefined || v === null || v === '') {
+    if (f.field_type === 'courses') v = (Array.isArray(v) ? v : []).map((x) => String(x).trim()).filter(Boolean);
+    if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) {
       if (f.is_required) errors[f.key] = 'This field is required';
       continue;
     }
-    if (f.field_type === 'number' && Number.isNaN(Number(v))) errors[f.key] = 'Must be a number';
+    const opt = f.options && !Array.isArray(f.options) ? f.options : {};
+    if (f.field_type === 'number') {
+      if (Number.isNaN(Number(v))) errors[f.key] = 'Must be a number';
+      else if (opt.min != null && Number(v) < opt.min) errors[f.key] = `Must be at least ${opt.min}`;
+      else if (opt.max != null && Number(v) > opt.max) errors[f.key] = `Must be at most ${opt.max}`;
+    }
     if (f.field_type === 'date' && Number.isNaN(Date.parse(v))) errors[f.key] = 'Must be a valid date';
-    if (f.field_type === 'select' && !(f.options || []).some((o) => String(o.value) === String(v))) errors[f.key] = 'Choose one of the options';
+    if (f.field_type === 'select' && !(f.options || []).some?.((o) => String(o.value) === String(v))) errors[f.key] = 'Choose one of the options';
     if (f.field_type === 'faculty' && !(await db('users').where({ id: Number(v) || 0, user_type: 'FACULTY' }).first())) errors[f.key] = 'Choose a faculty member';
+    if (f.field_type === 'course' && !(await courseSet()).has(String(v))) errors[f.key] = 'Choose a course from the list';
+    if (f.field_type === 'courses') {
+      const set = await courseSet();
+      if (v.some((c) => !set.has(c))) errors[f.key] = 'Choose courses from the list';
+      v = [...new Set(v)];
+    }
     if (String(v).length > 2000) errors[f.key] = 'Too long';
     data[f.key] = f.field_type === 'number' ? Number(v) : v;
   }
@@ -94,7 +125,7 @@ router.post('/', upload.attachments.array('files', 5), asyncHandler(async (req, 
   const form = await db('form_templates').where({ id: formId, is_active: true }).first();
   if (!form) throw new HttpError(404, 'Form not found');
   const submit = String(req.body.submit) === 'true';
-  const { data, errors } = await validateFormData(formId, parseFormData(req.body));
+  const { data, errors } = await validateFormData(formId, parseFormData(req.body), req.user.id);
   if (submit && Object.keys(errors).length) throw new HttpError(400, 'Please correct the highlighted fields', errors);
   if (submit && form.needs_attachment && !(req.files || []).length) throw new HttpError(400, 'Please attach the supporting document', { files: 'Required' });
 
@@ -150,7 +181,7 @@ router.put('/:id', upload.attachments.array('files', 5), asyncHandler(async (req
   if (!['DRAFT', 'RETURNED'].includes(r.status)) throw new HttpError(409, 'Only drafts and returned requests can be edited');
   const form = await db('form_templates').where({ id: r.form_id }).first();
   const submit = String(req.body.submit) === 'true';
-  const { data, errors } = await validateFormData(r.form_id, parseFormData(req.body));
+  const { data, errors } = await validateFormData(r.form_id, parseFormData(req.body), req.user.id);
   if (submit && Object.keys(errors).length) throw new HttpError(400, 'Please correct the highlighted fields', errors);
 
   const removeIds = String(req.body.removeAttachments || '').split(',').map(Number).filter(Boolean);

@@ -1,6 +1,7 @@
 /**
- * Demo data: roles, departments, users (all with password "Password123!"),
- * the five request forms from the report and their workflows.
+ * Demo data: roles, one department, one student and one account for every
+ * other role (all with password "Password123!"), the course list, and the
+ * five request forms with their workflows.
  * Running it again resets these tables.
  */
 const bcrypt = require('bcryptjs');
@@ -14,7 +15,7 @@ exports.seed = async function seed(knex) {
   await knex.raw('ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_no_update');
   await knex.raw(`TRUNCATE audit_logs, otp_codes, notifications, signed_documents, attachments, approvals, requests,
     form_fields, form_templates, workflow_steps, workflows, delegations, signatures, student_profiles, user_roles,
-    users, departments, roles RESTART IDENTITY CASCADE`);
+    courses, users, departments, roles RESTART IDENTITY CASCADE`);
   await knex.raw('ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_no_update');
 
   const roles = await knex('roles').insert([
@@ -30,25 +31,20 @@ exports.seed = async function seed(knex) {
 
   const depts = await knex('departments').insert([
     { name: 'Computer Science', name_ar: 'علم الحاسوب', faculty: 'Information Technology' },
-    { name: 'Software Engineering', name_ar: 'هندسة البرمجيات', faculty: 'Information Technology' },
-    { name: 'Cybersecurity', name_ar: 'الأمن السيبراني', faculty: 'Information Technology' },
   ]).returning('*');
   const dept = Object.fromEntries(depts.map((d) => [d.name, d.id]));
 
   const hash = await bcrypt.hash(PASSWORD, 10);
+  // One student and one account for every other role, so the demo is easy to follow.
   const people = [
     { key: 'admin', full_name: 'System Administrator', email: 'admin@asu.edu.jo', user_type: 'ADMIN', roles: ['ADMIN'] },
-    { key: 'ahmad', full_name: 'Ahmad Khalil', full_name_ar: 'أحمد خليل', title: 'Dr.', email: 'ahmad.khalil@asu.edu.jo', user_type: 'FACULTY', department: 'Computer Science', roles: ['ADVISOR', 'INSTRUCTOR'] },
-    { key: 'lina', full_name: 'Lina Haddad', full_name_ar: 'لينا حداد', title: 'Dr.', email: 'lina.haddad@asu.edu.jo', user_type: 'FACULTY', department: 'Software Engineering', roles: ['ADVISOR', 'INSTRUCTOR'] },
-    { key: 'omar', full_name: 'Omar Nasser', full_name_ar: 'عمر ناصر', title: 'Dr.', email: 'omar.nasser@asu.edu.jo', user_type: 'FACULTY', department: 'Computer Science', roles: ['DEPT_HEAD', 'INSTRUCTOR'] },
-    { key: 'sara', full_name: 'Sara Mansour', full_name_ar: 'سارة منصور', title: 'Dr.', email: 'sara.mansour@asu.edu.jo', user_type: 'FACULTY', department: 'Software Engineering', roles: ['DEPT_HEAD', 'INSTRUCTOR'] },
-    { key: 'nour', full_name: 'Nour Abbadi', full_name_ar: 'نور العبادي', title: 'Dr.', email: 'nour.abbadi@asu.edu.jo', user_type: 'FACULTY', department: 'Cybersecurity', roles: ['DEPT_HEAD', 'ADVISOR', 'INSTRUCTOR'] },
+    { key: 'ahmad', full_name: 'Ahmad Khalil', full_name_ar: 'أحمد خليل', title: 'Dr.', email: 'ahmad.khalil@asu.edu.jo', user_type: 'FACULTY', department: 'Computer Science', roles: ['ADVISOR'] },
+    { key: 'lina', full_name: 'Lina Haddad', full_name_ar: 'لينا حداد', title: 'Dr.', email: 'lina.haddad@asu.edu.jo', user_type: 'FACULTY', department: 'Computer Science', roles: ['INSTRUCTOR'] },
+    { key: 'omar', full_name: 'Omar Nasser', full_name_ar: 'عمر ناصر', title: 'Dr.', email: 'omar.nasser@asu.edu.jo', user_type: 'FACULTY', department: 'Computer Science', roles: ['DEPT_HEAD'] },
     { key: 'khaled', full_name: 'Khaled Saleh', full_name_ar: 'خالد صالح', title: 'Prof.', email: 'khaled.saleh@asu.edu.jo', user_type: 'FACULTY', department: 'Computer Science', roles: ['DEAN'] },
     { key: 'rania', full_name: 'Rania Odeh', full_name_ar: 'رانيا عودة', title: 'Prof.', email: 'rania.odeh@asu.edu.jo', user_type: 'FACULTY', roles: ['ADMISSION_DEAN'] },
     { key: 'yousef', full_name: 'Yousef Hamdan', full_name_ar: 'يوسف حمدان', title: 'Mr.', email: 'registrar@asu.edu.jo', user_type: 'FACULTY', roles: ['REGISTRAR'] },
     { key: 'ali', full_name: 'Ali Hassan', full_name_ar: 'علي حسن', email: 'ali.hassan@std.asu.edu.jo', user_type: 'STUDENT', department: 'Computer Science', student: { student_no: '202110001', major: 'Computer Science', academic_year: 4, gpa: 3.45, advisor: 'ahmad' } },
-    { key: 'mariam', full_name: 'Mariam Yousef', full_name_ar: 'مريم يوسف', email: 'mariam.yousef@std.asu.edu.jo', user_type: 'STUDENT', department: 'Software Engineering', student: { student_no: '202210045', major: 'Software Engineering', academic_year: 3, gpa: 3.81, advisor: 'lina' } },
-    { key: 'hamza', full_name: 'Hamza Qasem', full_name_ar: 'حمزة قاسم', email: 'hamza.qasem@std.asu.edu.jo', user_type: 'STUDENT', department: 'Cybersecurity', student: { student_no: '202310078', major: 'Cybersecurity', academic_year: 2, gpa: 2.95, advisor: 'nour' } },
   ];
 
   const ids = {};
@@ -65,8 +61,28 @@ exports.seed = async function seed(knex) {
     await knex('student_profiles').insert({ user_id: ids[p.key], student_no: s.student_no, major: s.major, academic_year: s.academic_year, gpa: s.gpa, advisor_id: ids[s.advisor] });
   }
   await knex('departments').where({ id: dept['Computer Science'] }).update({ head_id: ids.omar });
-  await knex('departments').where({ id: dept['Software Engineering'] }).update({ head_id: ids.sara });
-  await knex('departments').where({ id: dept.Cybersecurity }).update({ head_id: ids.nour });
+
+  // Courses the student can choose from (shown sorted A to Z).
+  await knex('courses').insert([
+    ['CS101', 'Introduction to Programming', 'مقدمة في البرمجة'],
+    ['CS201', 'Data Structures', 'تراكيب البيانات'],
+    ['CS211', 'Object-Oriented Programming', 'البرمجة الكينونية'],
+    ['CS231', 'Discrete Mathematics', 'الرياضيات المتقطعة'],
+    ['CS241', 'Computer Organization', 'تنظيم الحاسوب'],
+    ['CS301', 'Algorithms', 'الخوارزميات'],
+    ['CS311', 'Database Systems', 'أنظمة قواعد البيانات'],
+    ['CS321', 'Operating Systems', 'أنظمة التشغيل'],
+    ['CS331', 'Computer Networks', 'شبكات الحاسوب'],
+    ['CS341', 'Software Engineering', 'هندسة البرمجيات'],
+    ['CS351', 'Web Programming', 'برمجة الويب'],
+    ['CS361', 'Artificial Intelligence', 'الذكاء الاصطناعي'],
+    ['CS371', 'Information Security', 'أمن المعلومات'],
+    ['CS401', 'Compiler Construction', 'بناء المترجمات'],
+    ['CS411', 'Mobile Application Development', 'تطوير تطبيقات الأجهزة الذكية'],
+    ['CS421', 'Cloud Computing', 'الحوسبة السحابية'],
+    ['CS491', 'Graduation Project 1', 'مشروع التخرج 1'],
+    ['CS492', 'Graduation Project 2', 'مشروع التخرج 2'],
+  ].map(([code, name, nameAr]) => ({ code, name, name_ar: nameAr, credit_hours: 3, department_id: dept['Computer Science'] })));
 
   // Ready-made signatures for the demo faculty (they can replace them on the "My Signature" page).
   for (const p of people.filter((x) => x.user_type === 'FACULTY')) {
@@ -121,7 +137,7 @@ exports.seed = async function seed(knex) {
     needs_attachment: true, workflow_id: wf.sick,
     html_template: 'The student requests that the absence from {{course}} between {{absenceFrom}} and {{absenceTo}} be excused for medical reasons, as shown in the attached medical report.',
   }, [
-    { key: 'course', label: 'Course code and name', label_ar: 'رمز المادة واسمها', field_type: 'text' },
+    { key: 'course', label: 'Course', label_ar: 'المادة', field_type: 'course' },
     { key: 'instructor', label: 'Course instructor', label_ar: 'مدرس المادة', field_type: 'faculty' },
     { key: 'absenceFrom', label: 'Absent from', label_ar: 'الغياب من تاريخ', field_type: 'date' },
     { key: 'absenceTo', label: 'Absent until', label_ar: 'الغياب حتى تاريخ', field_type: 'date' },
@@ -133,17 +149,17 @@ exports.seed = async function seed(knex) {
     description: 'Register more credit hours than the normal semester load.',
     description_ar: 'تسجيل ساعات معتمدة أكثر من الساعات الدراسية الاعتيادية.',
     workflow_id: wf.overload,
-    html_template: 'I, the undersigned, request permission to register {{requestedHours}} credit hours this semester instead of the normal load of {{currentHours}} hours, for the following reason: {{justification}}',
+    html_template: 'I, the undersigned, request permission to register {{requestedHours}} extra credit hours this semester on top of the normal load of {{currentHours}} hours, for the following reason: {{justification}}',
   }, [
     { key: 'semester', label: 'Semester', label_ar: 'الفصل الدراسي', field_type: 'select', options: [
       { value: 'FIRST', label: 'First semester', labelAr: 'الفصل الأول' },
       { value: 'SECOND', label: 'Second semester', labelAr: 'الفصل الثاني' },
       { value: 'SUMMER', label: 'Summer semester', labelAr: 'الفصل الصيفي' },
     ] },
-    { key: 'currentGpa', label: 'Cumulative GPA', label_ar: 'المعدل التراكمي', field_type: 'number' },
+    { key: 'currentGpa', label: 'Cumulative GPA (from your record)', label_ar: 'المعدل التراكمي (من سجلك)', field_type: 'gpa' },
     { key: 'currentHours', label: 'Normal load (credit hours)', label_ar: 'العدد الاعتيادي (ساعات)', field_type: 'number' },
-    { key: 'requestedHours', label: 'Requested credit hours', label_ar: 'عدد الساعات المطلوبة', field_type: 'number' },
-    { key: 'courses', label: 'Courses to register', label_ar: 'المواد المراد تسجيلها', field_type: 'textarea' },
+    { key: 'requestedHours', label: 'Extra credit hours requested (1 to 6)', label_ar: 'عدد الساعات الإضافية المطلوبة (1 إلى 6)', field_type: 'number', options: { min: 1, max: 6 } },
+    { key: 'courses', label: 'Courses to register', label_ar: 'المواد المراد تسجيلها', field_type: 'courses' },
     { key: 'justification', label: 'Justification', label_ar: 'المبررات', field_type: 'textarea' },
   ]);
 
@@ -157,7 +173,7 @@ exports.seed = async function seed(knex) {
       { value: 'ADD', label: 'Add course', labelAr: 'إضافة مادة' },
       { value: 'DROP', label: 'Drop course', labelAr: 'سحب مادة' },
     ] },
-    { key: 'course', label: 'Course code and name', label_ar: 'رمز المادة واسمها', field_type: 'text' },
+    { key: 'course', label: 'Course', label_ar: 'المادة', field_type: 'course' },
     { key: 'section', label: 'Section', label_ar: 'الشعبة', field_type: 'text' },
     { key: 'instructor', label: 'Course instructor', label_ar: 'مدرس المادة', field_type: 'faculty' },
     { key: 'reason', label: 'Reason', label_ar: 'السبب', field_type: 'textarea' },
@@ -169,7 +185,7 @@ exports.seed = async function seed(knex) {
     description_ar: 'تأجيل امتحان منتصف الفصل أو الامتحان النهائي بعذر مقبول.',
     needs_attachment: true, workflow_id: wf.exam,
   }, [
-    { key: 'course', label: 'Course code and name', label_ar: 'رمز المادة واسمها', field_type: 'text' },
+    { key: 'course', label: 'Course', label_ar: 'المادة', field_type: 'course' },
     { key: 'instructor', label: 'Course instructor', label_ar: 'مدرس المادة', field_type: 'faculty' },
     { key: 'examType', label: 'Exam', label_ar: 'الامتحان', field_type: 'select', options: [
       { value: 'MIDTERM', label: 'Midterm exam', labelAr: 'امتحان منتصف الفصل' },

@@ -72,13 +72,13 @@ export function Modal({ open, title, onClose, children, footer, wide }) {
   );
 }
 
-export function Field({ label, error, help, required, children, htmlFor }) {
+export function Field({ label, error, help, required, children, htmlFor, noMark = false }) {
   const { t } = useI18n();
   return (
     <div>
       {label && (
         <label className="label" htmlFor={htmlFor}>
-          {label} {required ? <span className="text-red-500">*</span> : <span className="text-xs font-normal text-slate-400">({t('optional')})</span>}
+          {label} {noMark ? null : required ? <span className="text-red-500">*</span> : <span className="text-xs font-normal text-slate-400">({t('optional')})</span>}
         </label>
       )}
       {children}
